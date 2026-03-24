@@ -1,0 +1,34 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+
+# Env / local secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Java / Gradle build artifacts (multi-module safe)
+**/.gradle/
+**/build/
+**/out/
+**/bin/
+
+# Python/FastAPI artifacts
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.venv/
+**/venv/
+
+# Frontend artifacts (if local package manager is used)
+**/node_modules/
+**/dist/

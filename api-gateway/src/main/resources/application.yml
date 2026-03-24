@@ -1,0 +1,138 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI:http://localhost:8080/oauth2/jwks}
+          issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:http://localhost:8080}
+
+  cloud:
+    gateway:
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Expose-Headers, RETAIN_FIRST
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+
+      routes:
+        # Auth Server (OAuth2 / OIDC / Login)
+        - id: auth-server
+          uri: lb://auth-server
+          predicates:
+            - Path=/oauth2/**,/login,/login/**,/logout,/userinfo,/error,/default-ui.css,/favicon.ico,/.well-known/openid-configuration,/.well-known/oauth-authorization-server
+          filters:
+            - RewritePath=/(?<segment>.*), /${segment}
+            - PreserveHostHeader
+
+        # User Service
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/users/**
+          filters:
+            - RewritePath=/api/users/(?<segment>.*), /api/users/${segment}
+
+        # Course Service
+        - id: course-service
+          uri: lb://course-service
+          predicates:
+            - Path=/api/apis/**
+          filters:
+            - RewritePath=/api/apis/(?<segment>.*), /api/apis/${segment}
+
+        # Enrollment Service
+        - id: purchase-service
+          uri: lb://enrollment-service
+          predicates:
+            - Path=/api/purchases/**
+          filters:
+            - RewritePath=/api/purchases/(?<segment>.*), /api/purchases/${segment}
+
+        # Payment Service
+        - id: payment-service
+          uri: lb://payment-service
+          predicates:
+            - Path=/api/payments/**
+          filters:
+            - RewritePath=/api/payments/(?<segment>.*), /api/payments/${segment}
+
+        # TTS/ STT / Dubbing Mock Service (FastAPI)
+        - id: stt-translation-service
+          uri: http://stt-service:8087
+          predicates:
+            - Path=/api/translations/stt/**
+          filters:
+            - RewritePath=/api/translations/stt/(?<segment>.*), /api/stt/${segment}
+
+        - id: tts-translation-service
+          uri: http://tts-service:8086
+          predicates:
+            - Path=/api/translations/tts/**
+          filters:
+            - RewritePath=/api/translations/tts/(?<segment>.*), /api/tts/${segment}
+
+        - id: dubbing-translation-service
+          uri: http://dubbing-service:8088
+          predicates:
+            - Path=/api/translations/dubbing/**
+          filters:
+            - RewritePath=/api/translations/dubbing/(?<segment>.*), /api/dubbing/${segment}
+
+        - id: tts-service
+          uri: http://tts-service:8086
+          predicates:
+            - Path=/api/tts/**
+          filters:
+            - RewritePath=/api/tts/(?<segment>.*), /api/tts/${segment}
+
+        - id: stt-service
+          uri: http://stt-service:8087
+          predicates:
+            - Path=/api/stt/**
+          filters:
+            - RewritePath=/api/stt/(?<segment>.*), /api/stt/${segment}
+
+        - id: dubbing-service
+          uri: http://dubbing-service:8088
+          predicates:
+            - Path=/api/dubbing/**
+          filters:
+            - RewritePath=/api/dubbing/(?<segment>.*), /api/dubbing/${segment}
+
+app:
+  security:
+    mock-mode: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.security.web: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty.http.client: DEBUG
+    com.lecture.gateway.filter: DEBUG
